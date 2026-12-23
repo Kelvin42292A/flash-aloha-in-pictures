@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flash ALOHA in pictures</title>
+<meta name="claude:search" content="A short visual summary of the robotics paper Flash ALOHA (arXiv 2611.21919) on teaching robot arms at near human speed. Readers drag sliders to see hand guiding, camera masking, test-time smoothing and what sigma does, and switch between result charts. It ends with limits and exact settings. An interactive paper explainer or study notes page.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{ /* one column; each section = one question, one answer, one thing to drag */
+--bg:#eef2f6;--card:#fff;--ink:#14202c;--mute:#566575;--line:#d3dce5;--soft:#e4eaf0;--real:#0c8468;--old:#6a5fd0;--new:#c94f27;--cam:#cdd5dc;
+--display:"Bricolage Grotesque",system-ui,sans-serif;--body:"Atkinson Hyperlegible",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1820;--card:#182530;--ink:#eef3f7;--mute:#a3b3c1;--line:#30414f;--soft:#22323f;--real:#35c9a3;--old:#a79ef5;--new:#f58a62;--cam:#8c9aa6}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1820;--card:#182530;--ink:#eef3f7;--mute:#a3b3c1;--line:#30414f;--soft:#22323f;--real:#35c9a3;--old:#a79ef5;--new:#f58a62;--cam:#8c9aa6}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 var(--body)}
+main{max-width:740px;margin:0 auto;padding:28px 16px 72px}
+h1,h2{font-family:var(--display);line-height:1.12;text-wrap:balance;margin:0}h1{font-size:40px}h2{font-size:28px}
+section{padding:36px 0 0}p{margin:10px 0}.big{font-size:21px}.mute{color:var(--mute);font-size:16px}a{color:var(--old)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}
+svg{display:block;width:100%;max-width:640px;margin:8px auto 0}svg text{font:15px var(--body);fill:var(--mute)}svg .k{fill:var(--ink);font-weight:700}
+button{font:16px var(--body);color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}button[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px}.sl{display:grid;grid-template-columns:minmax(92px,auto) 1fr 44px;gap:8px 12px;align-items:center;font-size:16px;margin-top:12px}input[type=range]{width:100%;accent-color:var(--real)}:focus-visible{outline:3px solid var(--old);outline-offset:2px}
+.say{font-weight:700;margin:12px 0 0;min-height:1.5em}.note{border:1px dashed var(--mute);border-radius:8px;padding:10px 14px;font-size:16px;margin:14px 0}.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:16px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mute);font-weight:400}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body><main>
+
+<style>
+nav{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:16px;margin-top:14px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin:20px 0 0}.facts b{display:block;font:700 34px/1.1 var(--display);color:var(--real)}.facts span{color:var(--mute);font-size:16px}
+</style>
+<header>
+<h1>Flash ALOHA in pictures</h1>
+<p class="big">Robots are slow because we teach them slowly. So hold the real arm, teach at human speed, and fix the two problems that causes.</p>
+<div class="facts"><div><b>50</b><span>demos per task</span></div><div><b>80–100%</b><span>success on 5 tasks</span></div><div><b>2–3×</b><span>faster than teaching with a leader arm</span></div></div>
+<nav aria-label="Sections"><a href="#idea">Idea</a><a href="#mask">Mask</a><a href="#smoothing">Smoothing</a><a href="#sigma">σ</a><a href="#results">Results</a><a href="#careful">Limits</a><a href="#details">Settings</a></nav>
+<p class="mute">Yao, Wu, Gao, Finn, Fu. <a href="https://arxiv.org/abs/2611.21919">arXiv 2611.21919</a>, v2, 1 Dec 2026. Anything marked “our note” is ours, not the paper's. The drawings are simplified.</p>
+</header>
+
+<section id="idea">
+<h2>1. Put your hand on the real arm</h2>
+<div class="box">
+<div class="row"><button id="iL" aria-pressed="true">Leader arm (old way)</button><button id="iH" aria-pressed="false">Hold the real arm (theirs)</button></div>
+<div class="sl"><label for="hand">Your hand</label><input id="hand" type="range" min="0" max="100" value="30"><span></span></div>
+<svg viewBox="0 0 480 235" role="img" aria-label="Robot arm that follows a small leader arm, or is held directly"><line x1="20" y1="196" x2="460" y2="196" stroke="var(--line)" stroke-width="2"/>
+<g id="ld"><polyline id="la" fill="none" stroke="var(--old)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><text x="95" y="222" text-anchor="middle">leader (copy)</text></g>
+<polyline id="ra" fill="none" stroke="var(--real)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><text x="335" y="222" text-anchor="middle">real robot</text>
+<circle id="hc" r="11" fill="var(--new)"/><text id="ht" class="k" text-anchor="middle">hand</text></svg>
+<p class="say" id="is" aria-live="polite"></p></div>
+<div class="scroll"><table><tr><th>Way to teach</th><th>Problem at high speed</th></tr>
+<tr><td>Leader arm, VR, 3D mouse</td><td>Delay, and you can't feel the object</td></tr>
+<tr><td>Handheld gripper</td><td>Its tracker loses its place: over 10 cm off in one fast move</td></tr>
+<tr><td><b>Hold the real arm</b></td><td>None of these. Motor sensors read the exact position</td></tr></table></div>
+<p><b>What makes it work:</b> light arms that are easy to push, motors that cancel gravity, and scissor handles on the gripper. You can replay each demo to check it.</p>
+<p><b>But it creates two new problems:</b> your hands are in the camera view, and fast motion turns small jumps into shaking.</p>
+</section>
+
+<section id="mask">
+<h2>2. Fix one: black out the hands</h2>
+<p>Training pictures and real pictures must look the same. Pick a method and compare.</p>
+<div class="box">
+<div class="row"><button id="m0" aria-pressed="false">No mask</button><button id="m1" aria-pressed="false">AI eraser</button><button id="m2" aria-pressed="true">Black box (theirs)</button></div>
+<div class="sl"><label for="ma">Move the arm</label><input id="ma" type="range" min="0" max="100" value="60"><span></span></div>
+<svg viewBox="0 0 480 200" role="img" aria-label="Training picture beside working picture"><text x="112" y="16" text-anchor="middle">training</text><text x="368" y="16" text-anchor="middle">robot alone</text><g id="pa" transform="translate(0 26)"></g><g id="pb" transform="translate(256 26)"></g></svg>
+<p class="say" id="ms" aria-live="polite"></p></div>
+<p><b>No AI needed to find the hands.</b> Joint angles give the gripper position, the handle is fixed to the gripper, so the hand position is known. The box stays on when the robot works alone.</p>
+</section>
+
+<section id="smoothing">
+<h2>3. Fix two: blend the plans</h2>
+<p>The robot plans about 1 second at a time (50 steps). The next plan never matches perfectly, so the arm jumps. They <b>mix the two plans where they overlap</b>.</p>
+<div class="box">
+<div class="sl"><label for="st">Time</label><input id="st" type="range" min="30" max="60" value="47"><span id="sto"></span><label for="sh">Overlap H</label><input id="sh" type="range" min="0" max="20" step="2" value="10"><span id="sho"></span><label for="sg">Gentleness σ</label><input id="sg" type="range" min="0.5" max="4" step="0.5" value="1"><span id="sgo"></span></div>
+<svg viewBox="0 0 480 225" role="img" aria-label="Old plan, new plan and the blended robot path"><rect id="bd" y="22" height="172" fill="var(--soft)"/><text id="bt" y="16" text-anchor="middle">overlap</text><polyline id="q1" fill="none" stroke="var(--old)" stroke-width="2.5" stroke-dasharray="6 4"/><polyline id="q2" fill="none" stroke="var(--new)" stroke-width="2.5" stroke-dasharray="6 4"/><polyline id="qa" fill="none" stroke="var(--real)" stroke-width="5" stroke-linejoin="round"/><circle id="qd" r="8" fill="var(--real)" stroke="var(--card)" stroke-width="2"/><line x1="40" y1="194" x2="460" y2="194" stroke="var(--line)" stroke-width="2"/><text x="40" y="215">30</text><text x="460" y="215" text-anchor="end">time 60</text></svg>
+<p class="mute"><span style="color:var(--old)">old plan</span> · <span style="color:var(--new)">new plan</span> · <span style="color:var(--real)">what the robot does</span></p>
+<div class="scroll"><table id="calc"></table></div>
+<p class="say" id="ss" aria-live="polite"></p></div>
+<p><b>Try to get the smallest jump.</b> Set H to 0 first to see the problem.</p>
+<div class="scroll"><table><tr><th>Formula</th><th>What it answers</th></tr><tr><td>new plan made at t + T − H</td><td>When do the plans overlap?</td></tr><tr><td>w = sigmoid((time − middle) / σ)</td><td>How much do we trust the new plan?</td></tr><tr><td>a = (1 − w) × old + w × new</td><td>Where does the robot go?</td></tr></table></div>
+<p class="mute">“Test-time” means it only happens while the robot runs. Training doesn't change.</p>
+</section>
+
+<section id="sigma">
+<h2>4. What σ really does</h2>
+<p class="big">Small σ is a light switch. Big σ is a dimmer.</p>
+<p>The S-curve never changes. Dividing by σ only changes <b>where each moment lands on it</b>.</p>
+<div class="box">
+<div class="sl"><label for="gs">σ</label><input id="gs" type="range" min="0.5" max="4" step="0.5" value="1"><span id="gso"></span><label for="gt">Follow time</label><input id="gt" type="range" min="40" max="50" value="47"><span id="gto"></span></div>
+<svg viewBox="0 0 480 300" role="img" aria-label="Times spread out or squeeze together on the S-curve as sigma changes"><g id="gl"></g><text x="4" y="92">÷ σ</text><line x1="40" y1="88" x2="440" y2="88" stroke="var(--line)" stroke-width="2"/><g id="gn"></g><polyline id="gc" fill="none" stroke="var(--real)" stroke-width="3"/><g id="gd"></g><text x="476" y="118" text-anchor="end">new</text><text x="476" y="284" text-anchor="end">old</text></svg>
+<p class="say" id="gx" aria-live="polite"></p></div>
+<div class="scroll"><table><tr><th>Time 47, 2 steps past the middle</th><th>2 ÷ σ</th><th>Trust in new plan</th></tr><tr><td>σ = 0.5, sudden</td><td>4</td><td>98%</td></tr><tr><td>σ = 1</td><td>2</td><td>88%</td></tr><tr><td>σ = 4, gentle</td><td>0.5</td><td>62%</td></tr></table></div>
+<p><b>H and σ work together.</b> H is how long the overlap is. σ is how much of it you use to switch.</p>
+<p class="note"><b>Our note:</b> the switch takes about 6 × σ steps. If H is shorter than that, small jumps stay at both ends. The paper gives no values for H or σ.</p>
+</section>
+
+<style>
+.g{margin-top:16px}.g h3{font-size:17px;margin:0 0 4px}.br{display:grid;grid-template-columns:118px 1fr 58px;gap:10px;align-items:center;font-size:16px;margin:3px 0}.tr{height:16px;background:var(--soft);border-radius:3px}.tr i{display:block;height:100%;border-radius:3px;background:var(--mute)}.us{font-weight:700}.us i{background:var(--real)}
+summary{cursor:pointer;padding:8px 0;font-weight:700}
+</style>
+<section id="results">
+<h2>5. Does it work?</h2>
+<div class="box">
+<div class="row" id="rq"><button id="r0" aria-pressed="true">Does the mask help?</button><button id="r1" aria-pressed="false">Does smoothing help?</button><button id="r2" aria-pressed="false">Can we fast-forward slow teaching?</button></div>
+<div class="row" style="margin-top:8px"><button id="k0" aria-pressed="true">Success</button><button id="k1" aria-pressed="false">Time</button></div>
+<p class="say" id="rs" aria-live="polite"></p><div id="rc"></div></div>
+<div class="scroll"><table><tr><th>Task</th><th>What's hard</th><th>Success</th><th>Time</th></tr>
+<tr><td>Unstack Cups</td><td>Grip just right: too hard and it sticks</td><td>90%</td><td>3.97 s</td></tr><tr><td>Battery Insertion</td><td>Precise, and needs force</td><td>85%</td><td>5.70 s</td></tr><tr><td>Bus Table</td><td>Two arms take turns with 4 items</td><td>100%</td><td>6.81 s</td></tr><tr><td>Fold Shorts</td><td>Soft cloth, tossed over</td><td>100%</td><td>5.94 s</td></tr><tr><td>Toss &amp; Catch</td><td>Impossible for them with a leader arm</td><td>80%</td><td>1.85 s</td></tr></table></div>
+<p><b>User study:</b> 7 beginners, 10 timed tries each at the battery task. Holding the arm was up to 3× faster than the leader arm.</p>
+<details><summary>Every number, step by step</summary><div id="full"></div></details>
+</section>
+
+<section id="careful">
+<h2>6. Read these before you quote it</h2>
+<div class="scroll"><table>
+<tr><th>The authors admit</th><th></th></tr>
+<tr><td><b>Boxes are too big</b></td><td>They can hide useful things near the hands.</td></tr>
+<tr><td><b>No touch</b></td><td>Only cameras and joint positions, so contact-heavy skills are out of reach.</td></tr>
+<tr><th>Our notes</th><th></th></tr>
+<tr><td><b>Smoothing matters more</b></td><td>Average gain: about +19 points from smoothing, +5 from the mask.</td></tr>
+<tr><td><b>Mask helps 2 of 4 tasks</b></td><td>Cups and Bus Table are the same without it.</td></tr>
+<tr><td><b>Few tries</b></td><td>Scores move in steps of 5, which suggests about 20 tries each. A 5–10 point gap could be luck.</td></tr>
+<tr><td><b>Different robots</b></td><td>The leader-arm test used ALOHA 2, not their arms. Teaching speed and robot changed together.</td></tr>
+<tr><td><b>One model per task</b></td><td>Trained from zero. No test on new objects.</td></tr></table></div>
+</section>
+
+<section id="details">
+<h2>7. Settings, if you want to copy it</h2>
+<div class="scroll"><table>
+<tr><td>Arms</td><td>Two 6-joint arms, planetary gears. ARX for four tasks, HESSIAN for Toss &amp; Catch</td></tr>
+<tr><td>Cameras</td><td>3 RGB: one per wrist, one on top. 360×640, shrunk to 180×320</td></tr>
+<tr><td>Recording</td><td>50 Hz images, joint positions and speeds. Toss &amp; Catch: 100 Hz throwing arm, 200 Hz catching arm</td></tr>
+<tr><td>Gravity help</td><td>Torque control at 100 Hz</td></tr>
+<tr><td>Teaching time</td><td>Cups 4 s, Battery under 7 s, Table 6 s, Shorts 5 s, Toss 2 s</td></tr>
+<tr><td>Model</td><td>ACT, no CVAE encoder, ResNet-18, 512 hidden, 4 encoder and 7 decoder layers, 8 heads</td></tr>
+<tr><td>Input → output</td><td>3 masked images + joint positions → next 50 joint positions, followed by a PD controller</td></tr>
+<tr><td>Training</td><td>200k steps, batch 256, learning rate 2×10⁻⁴, AdamW, one GPU</td></tr>
+<tr><td>Lookahead</td><td>Skip the first n steps of each plan, because thinking takes time</td></tr>
+<tr><td><b>Not found in the paper</b></td><td>H, σ, n, PD gains, arm speed limits, exact number of tries per score</td></tr></table></div>
+</section>
+
+<script>
+const $=i=>document.getElementById(i),pr=(ids,k)=>ids.forEach((b,i)=>$(b).setAttribute('aria-pressed',i===k)),S=z=>1/(1+Math.exp(-z)),num=v=>String(+v.toFixed(2)).replace('-','−');
+/* 1 idea */
+(()=>{let L=true,cur=30,run=false;const arm=(bx,by,a,b,s)=>{const t=(130-.9*s)*Math.PI/180,u=t-50*Math.PI/180,x=bx+a*Math.cos(t),y=by-a*Math.sin(t);return[bx,by,x,y,x+b*Math.cos(u),y-b*Math.sin(u)]};
+function d(){const s=+$('hand').value,a=arm(95,190,45,38,s),r=arm(335,188,78,62,L?cur:s),h=L?a:r;$('la').setAttribute('points',a.join(' '));$('ra').setAttribute('points',r.join(' '));$('hc').setAttribute('cx',h[4]);$('hc').setAttribute('cy',h[5]);$('ht').setAttribute('x',Math.min(h[4],455));$('ht').setAttribute('y',h[5]-17)}
+function step(){const s=+$('hand').value;cur+=(s-cur)*.07;if(Math.abs(s-cur)<.3){cur=s;run=false}d();if(run)requestAnimationFrame(step)}
+function set(v){L=v;cur=+$('hand').value;$('ld').style.display=L?'':'none';pr(['iL','iH'],L?0:1);$('is').textContent=L?'You move a copy. The real arm follows, a little late.':'You move the robot itself. No delay, and you feel every touch.';d()}
+$('hand').oninput=()=>{d();if(!run){run=true;requestAnimationFrame(step)}};$('iL').onclick=()=>set(true);$('iH').onclick=()=>set(false);set(true)})();
+/* 2 mask */
+(()=>{let k=2;const M=['Different: the hand and its shadow vanish when the robot works alone.','Different: the hand is gone, but its shadow and smudges stay behind.','Same: both pictures have the same black box.'];
+function d(){const s=+$('ma').value,t=(100-.5*s)*Math.PI/180,u=t-50*Math.PI/180,x1=40+62*Math.cos(t),y1=166-62*Math.sin(t),x=x1+52*Math.cos(u),y=y1-52*Math.sin(u);
+const base='<rect width="224" height="168" rx="4" fill="var(--cam)"/><circle cx="185" cy="132" r="15" fill="#2f78c4"/><circle cx="185" cy="132" r="8" fill="#a9cdf0"/>',arm='<polyline points="'+[40,166,x1,y1,x,y].join(' ')+'" fill="none" stroke="#0c8468" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>',
+sh='<line x1="'+(x+30)+'" y1="8" x2="'+(x+18)+'" y2="'+y+'" stroke="#5b6670" stroke-opacity=".55" stroke-width="18" stroke-linecap="round"/>',hand='<line x1="'+(x+4)+'" y1="10" x2="'+x+'" y2="'+(y-4)+'" stroke="#e79a76" stroke-width="20" stroke-linecap="round"/><circle cx="'+x+'" cy="'+(y-3)+'" r="13" fill="#c94f27"/>',box='<rect x="'+(x-20)+'" width="62" height="'+(y+10)+'" fill="#000"/>';
+let sm='';for(let i=0;i<22;i++)sm+='<rect x="'+(x-14+(i*47)%26)+'" y="'+(4+((i*29)%97)/97*(y-10))+'" width="'+(6+i%4*3)+'" height="5" fill="'+['#aab4bc','#eef1f3','#c4beab'][i%3]+'"/>';
+$('pa').innerHTML=base+(k<2?sh:'')+(k===1?sm:'')+arm+(k===0?hand:'')+(k===2?box:'');$('pb').innerHTML=base+arm+(k===2?box:'')}
+[0,1,2].forEach(i=>$('m'+i).onclick=()=>{k=i;pr(['m0','m1','m2'],k);$('ms').textContent=M[k];d()});$('ma').oninput=d;$('ms').textContent=M[2];d()})();
+/* 3 smoothing */
+(()=>{const X=t=>40+(t-30)*14,Y=v=>188-(v-18)*5,o=t=>20+.5*(t-30),n=t=>o(t)+12;
+function d(){const t=+$('st').value,H=+$('sh').value,g=+$('sg').value,s=50-H,m=s+H/2,W=u=>u>50?1:(H===0||u<s)?0:S((u-m)/g),A=u=>(1-W(u))*o(u)+W(u)*n(u),L=(a,b,f)=>{let r='';for(let u=a;u<=b;u++)r+=X(u)+','+Y(f(u)).toFixed(1)+' ';return r};
+$('sto').textContent=t;$('sho').textContent=H;$('sgo').textContent=g;$('q1').setAttribute('points',L(30,50,o));$('q2').setAttribute('points',L(H?Math.max(30,s):51,60,n));$('qa').setAttribute('points',L(30,60,A));$('bd').setAttribute('x',X(s));$('bd').setAttribute('width',X(50)-X(s));$('bt').setAttribute('x',X(50-H/2));$('bt').style.display=H?'':'none';$('qd').setAttribute('cx',X(t));$('qd').setAttribute('cy',Y(A(t)));
+let j=0;for(let u=30;u<60;u++)j=Math.max(j,A(u+1)-A(u));const ov=H&&t>=s&&t<=50;
+$('calc').innerHTML='<tr><td>Middle of overlap</td><td>'+(H?s+' + '+H/2+' = '+m:'no overlap')+'</td></tr><tr><td>Distance ÷ σ</td><td>'+(ov?'('+t+' − '+m+') ÷ '+g+' = '+num((t-m)/g):'not blending now')+'</td></tr><tr><td>w, trust in new plan</td><td>'+Math.round(W(t)*100)+'%</td></tr><tr><td>Robot goes to</td><td>'+num(1-W(t))+' × '+num(o(t))+'° + '+num(W(t))+' × '+num(n(t))+'° = <b>'+A(t).toFixed(1)+'°</b></td></tr>';
+$('ss').textContent='Biggest jump in one step: '+j.toFixed(1)+'° '+(j>6?'(jerky)':j>3?'(better)':'(smooth)')}
+['st','sh','sg'].forEach(i=>$(i).oninput=d);d()})();
+/* 4 sigma */
+(()=>{const X=z=>240+z*20,Y=z=>280-S(z)*166,T=[40,41,42,43,44,45,46,47,48,49,50];let p='';for(let z=-10;z<=10;z+=.25)p+=X(z)+','+Y(z).toFixed(1)+' ';$('gc').setAttribute('points',p);
+$('gl').innerHTML=T.filter(t=>t%5===0).map(t=>'<text x="'+X((t-45)*1)+'" y="16" text-anchor="middle">'+t+'</text>').join('')+'<text x="4" y="16">time</text>';
+function d(){const g=+$('gs').value,k=+$('gt').value,L=T.filter(t=>t!==k).concat(k);$('gso').textContent=g;$('gto').textContent=k;
+$('gn').innerHTML=L.map(t=>{const z=(t-45)/g,h=t===k;return'<polyline fill="none" stroke="'+(h?'var(--new)':'var(--line)')+'" stroke-width="'+(h?3:1.5)+'" points="'+X(t-45)+',24 '+X(z)+',88 '+X(z)+','+Y(z)+'"/>'}).join('');
+$('gd').innerHTML=L.map(t=>{const z=(t-45)/g,h=t===k;return'<circle cx="'+X(z)+'" cy="'+Y(z)+'" r="'+(h?8:4.5)+'" fill="'+(h?'var(--new)':'var(--old)')+'"/>'}).join('');
+const z=(k-45)/g;$('gx').textContent='('+k+' − 45) ÷ '+g+' = '+num(z)+' → trust the new plan '+Math.round(S(z)*100)+'%'}
+$('gs').oninput=d;$('gt').oninput=d;d()})();
+/* 5 results */
+(()=>{const C=['Unstack Cups','Battery Insertion','Bus Table','Fold Shorts','Toss & Catch'],st=[['Grab','Pull'],['Pick','Place','Prepare','Push'],['Cup, spoon','Bowl, plate'],['Up','Right'],['Pick & toss','Catch']],
+ours=['Theirs',[100,90],90,3.97,[100,100,90,85],85,5.7,[100,100],100,6.81,[100,100],100,5.94,[100,80],80,1.85],
+D=[[['No mask',[90,90],90,4.12,[95,95,85,75],75,6.44,[100,100],100,6.97,[100,90],90,6.19],['AI eraser',[100,85],85,3.92,[95,95,70,65],65,5.65,[100,100],100,6.57,[100,80],80,6.2],ours],
+[['No smoothing',[100,65],65,4.23,[100,85,75,75],75,5.29,[100,80],80,6.7,[95,80],80,6.16],['Average all',[95,35],35,7.75,[100,100,85,55],55,10.18,[100,100],100,12.23,[100,90],90,11.6],ours],
+[['Leader arm',[85,75],75,8.84,[100,90,60,55],55,17.87,[100,90],90,16.05],['Double freq',[80,65],65,5.47,[80,65,35,15],15,12.9,[95,85],85,9.3],['Skip steps',[85,50],50,5.58,[95,95,55,30],30,10.3,[95,85],85,9.29],ours]],
+N=[4,4,3],Q=[['A little. Battery +10 and shorts +10, the other two unchanged. The AI eraser is never better than doing nothing.','No real change in speed.'],['Yes, on every task, by 10 to 25 points.','“Average all” (temporal ensembling) takes about twice as long: it must think at every step.'],['No. Battery success falls from 55% to 15% or 30%.','Even sped up, slow teaching is still slower than teaching fast.']];let q=0,k=0;
+function d(){const mx=k?Math.max(...D[q].flatMap(r=>C.slice(0,N[q]).map((_,i)=>r[3+i*3]))):100;$('rs').textContent=Q[q][k];
+$('rc').innerHTML=C.slice(0,N[q]).map((c,i)=>'<div class="g"><h3>'+c+'</h3>'+D[q].map(r=>{const v=r[2+k+i*3];return'<div class="br'+(r===ours?' us':'')+'"><span>'+r[0]+'</span><div class="tr"><i style="width:'+v/mx*100+'%"></i></div><span>'+(k?v.toFixed(2)+' s':v+'%')+'</span></div>'}).join('')+'</div>').join('')}
+[0,1,2].forEach(i=>$('r'+i).onclick=()=>{q=i;pr(['r0','r1','r2'],i);d()});[0,1].forEach(i=>$('k'+i).onclick=()=>{k=i;pr(['k0','k1'],i);d()});d();
+$('full').innerHTML=['Mask (Table I)','Smoothing (Table II)','Speed (Table III)'].map((t,b)=>'<p><b>'+t+'</b></p><div class="scroll"><table><tr><th>Task</th><th>Method</th><th>Each step, %</th><th>Whole</th><th>Time</th></tr>'+C.map((c,i)=>D[b].filter(r=>r[2+i*3]!==undefined&&(i<4||b===2)&&!(b===2&&i===3)).map(r=>'<tr><td>'+c.replace('&','&amp;')+'</td><td>'+r[0]+'</td><td>'+st[i].map((n,j)=>n.replace('&','&amp;')+' '+r[1+i*3][j]).join(', ')+'</td><td>'+r[2+i*3]+'%</td><td>'+r[3+i*3]+' s</td></tr>').join('')).join('')+'</table></div>').join('')})();
+</script>
+</main></body></html>
