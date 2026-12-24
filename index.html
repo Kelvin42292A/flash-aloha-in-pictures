@@ -142,6 +142,7 @@ summary{cursor:pointer;padding:8px 0;font-weight:700}
 <tr><td data-k="119">Training</td><td data-k="120">200k steps, batch 256, learning rate 2×10⁻⁴, AdamW, one GPU</td></tr>
 <tr><td data-k="121">Lookahead</td><td data-k="122">Skip the first n steps of each plan, because thinking takes time</td></tr>
 <tr><td data-k="123"><b>Not found in the paper</b></td><td data-k="124">H, σ, n, PD gains, arm speed limits, exact number of tries per score</td></tr></table></div>
+<p class="mute" data-k="130">Same series: <a href="https://kelvin42292a.github.io/i2rlc-in-pictures/">I2RLC in pictures</a>, <a href="https://kelvin42292a.github.io/demospeedup-in-pictures/">DemoSpeedup in pictures</a>.</p>
 </section>
 
 <script>
@@ -276,7 +277,8 @@ const I18=(()=>{const KO=[
 "작은 리더 암을 따라 움직이거나 손으로 직접 잡은 로봇 팔",
 "학습할 때의 사진과 실제로 쓸 때의 사진",
 "이전 계획, 새 계획, 그리고 둘을 섞은 로봇의 경로",
-"시그마에 따라 S자 곡선 위에서 시간이 퍼지거나 모이는 모습"
+"시그마에 따라 S자 곡선 위에서 시간이 퍼지거나 모이는 모습",
+"같은 시리즈: <a href=\"https://kelvin42292a.github.io/i2rlc-in-pictures/\">그림으로 보는 I2RLC<\/a>, <a href=\"https://kelvin42292a.github.io/demospeedup-in-pictures/\">그림으로 보는 DemoSpeedup<\/a>."
 ],TITLE=["Flash ALOHA in pictures", "그림으로 보는 Flash ALOHA"],KEY='pages-lang',all=q=>[...document.querySelectorAll(q)];let lang='en';const redraw=[],
 text=all('[data-k]').map(e=>[e,e.innerHTML,KO[e.dataset.k]]),aria=all('[data-a]').map(e=>[e,e.getAttribute('aria-label'),KO[e.dataset.a]]);
 function set(l,user){lang=l==='ko'?'ko':'en';const k=lang==='ko'?2:1,near=all('header,section').find(e=>e.getBoundingClientRect().bottom>60),y=near&&near.getBoundingClientRect().top;
